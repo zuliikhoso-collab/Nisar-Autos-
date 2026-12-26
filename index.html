@@ -30,7 +30,7 @@ h2{font:700 1.5rem 'Barlow Condensed',sans-serif;margin:18px 0 8px}#msg{min-heig
 <nav></nav>
 <main><div id="msg" role="status"></div><div id="v"></div></main>
 <script>
-let d={p:[],s:[]},cart=[],tab='Stock',edit=-1,cust='';
+let d={p:[],s:[]},cart=[],tab='Pkg',edit=-1,cust='';
 try{d=JSON.parse(localStorage.getItem('nisar'))||d}catch(e){}
 const PK='Wheel Front,Wheel Rear,Fender Front,Fender Rear,Chain Cover,Chimta,Kaan,Glass,Rib,Head Light,Back Light,Assembly,Handle,Handle Grip,Silencer,Silencer Bracket,Show Patti,Front Logo,Fuel Tank,Side Cover,Mud Flape,Drum Rubber,M Bracket,Chain Sprocket,Fotrest Rubber,M Bolt,Rear Jump,Front Jump,Brake Rod,Copper Wiring,LED Meter,Chimta Patti,Indicators,Wheel Axle,Horn / Cell'.split(',');
 const PKS=[{n:'Pkg 1',pr:19500,items:PK},{n:'Pkg 2',pr:22300,items:[...PK.slice(0,25),'R/F Tyre','M Bolt','Rear Jump','Front Jump','Seat']},{n:'Pkg 3',pr:16700,items:[...PK.slice(0,25),'M Bolt','Rear Jump','Front Jump']},{n:'Pkg 4',pr:11300,items:[...PK.slice(0,14),'Front Logo','A Cable','B Cable','C Cable','M Cable','Mud Flape','M Bolt','Drum Rubber','M Bracket','Fotrest Rubber','Battery Cell','Fuel Tank','Side Cover','Seat']}];
@@ -42,43 +42,38 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=t=>$('msg').textContent=t||'';
 function save(){try{localStorage.setItem('nisar',JSON.stringify(d))}catch(e){say('Data save nahi hua. Backup copy kar lein.')}}
 function draw(){
-document.querySelector('nav').innerHTML=['Stock','Pkg','Bill','Sales','Udhar'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';say();draw()">${t}</button>`).join('');
+document.querySelector('nav').innerHTML=['Pkg','Bill','Sales','Udhar'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';say();draw()">${t}</button>`).join('');
 let h='';
-if(tab=='Stock'){const e=d.p[edit]||{};
-h=`<form onsubmit="addP(event)"><input id="n" required placeholder="Part ka naam (e.g. Chain set CD 70)" value="${esc(e.n||'')}">
-<div class="two"><input id="c" type="number" min="0" required placeholder="Khareed qeemat" value="${e.c??''}"><input id="pr" type="number" min="0" required placeholder="Sale qeemat" value="${e.pr??''}"></div>
-<input id="q" type="number" min="0" required placeholder="Kitne pieces" value="${e.q??''}"><button class="go">${edit<0?'Part add karein':'Tabdeeli save karein'}</button></form>
-<h2>Stock</h2><input placeholder="Part dhoondein" oninput="list(this.value)"><div id="l"></div>
-<h2>Backup</h2><div class="g"><textarea id="b" rows="3" placeholder="Backup yahan aayega, ya purana paste karein"></textarea><div class="two"><button onclick="backup()">Backup banayein</button><button onclick="restore()">Backup wapas layein</button></div></div>`}
+if(tab=='Pkg')h='<h2>Packages</h2>'+PKS.map((k,j)=>`<p><button class="go" onclick="addK(${j})">${k.n}: ${k.items.length} items, ${rs(k.pr)}</button></p><details><summary>${k.n} ke items</summary><p>${k.items.join(', ')}</p></details>`).join('');
 if(tab=='Bill'){const t=cart.reduce((a,x)=>a+x.q*x.pr,0);
-h=`<form onsubmit="addC(event)"><select id="i" required><option value="">Part chunein</option>${d.p.map((p,i)=>`<option value="${i}">${esc(p.n)} (${p.q})</option>`).join('')}</select>
-<div class="two"><input id="bq" type="number" min="1" value="1" required><button>Bill mein daalein</button></div></form>
+h=`<form onsubmit="addC(event)"><input id="in" list="il" required placeholder="Item ka naam"><datalist id="il">${d.p.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist>
+<div class="two"><input id="ip" type="number" min="1" required placeholder="Qeemat"><input id="bq" type="number" min="1" value="1" required></div><button>Bill mein daalein</button></form>
 <h2>Total ${rs(t)}</h2>${cart.map((x,i)=>`<div class="r"><span>${esc(x.n)}<br><small>${x.q} × ${rs(x.pr)}</small></span><button onclick="cart.splice(${i},1);draw()">Hatayein</button></div>`).join('')}
 <input placeholder="Udhar hai to grahak ka naam (warna khali)" value="${esc(cust)}" oninput="cust=this.value"><p><button class="go" onclick="sell()">Bill save karein</button></p>`}
 if(tab=='Sales'){const today=new Date().toDateString(),l=d.s.filter(s=>new Date(s.at).toDateString()==today);
-h=`<h2>Aaj ki sale ${rs(l.reduce((a,s)=>a+s.t,0))}</h2><p>Munafa ${rs(l.reduce((a,s)=>a+s.m,0))}</p>`+(d.s.slice(-50).reverse().map(s=>`<div class="r"><span>${esc(s.x)}<br><small>${new Date(s.at).toLocaleString('en-PK')}</small></span><b>${rs(s.t)}</b><a href="${wa(s)}" target="_blank" rel="noopener">WhatsApp</a></div>`).join('')||'<p>Abhi koi bill nahi. Bill tab se pehla bill banayein.</p>')}
+h=`<h2>Aaj ki sale ${rs(l.reduce((a,s)=>a+s.t,0))}</h2>`+(d.s.map((s,i)=>`<div class="r"><span>${esc(s.x)}<br><small>${new Date(s.at).toLocaleString('en-PK')}</small></span><b>${rs(s.t)}</b><button onclick="shareBill(${i})">Bill bhejein</button></div>`).reverse().slice(0,50).join('')||'<p>Abhi koi bill nahi.</p>')+`<div id="pic"></div><h2>Backup</h2><div class="g"><textarea id="b" rows="3" placeholder="Backup yahan aayega, ya purana paste karein"></textarea><div class="two"><button onclick="backup()">Backup banayein</button><button onclick="restore()">Backup wapas layein</button></div></div>`}
 if(tab=='Udhar'){const k=khata();
 h=`<form onsubmit="addU(event)"><input id="un" required placeholder="Grahak ka naam"><input id="ut" type="tel" placeholder="WhatsApp number (03...)"><input id="ua" type="number" min="1" required placeholder="Raqam"><select id="uk"><option value="1">Udhar diya</option><option value="-1">Paise wasool hue</option></select><button class="go">Save karein</button></form>
 <h2>Total udhar ${rs(k.reduce((a,c)=>a+Math.max(0,c.b),0))}</h2>`+(k.map(c=>`<div class="r"><span>${esc(c.n)}<br><small>${esc(c.t)}</small></span><b>${rs(c.b)}</b>${c.b>0?`<a href="${remind(c)}" target="_blank" rel="noopener">Yaad dilayein</a>`:''}</div>`).join('')||'<p>Abhi koi udhar nahi.</p>')}
-if(tab=='Pkg')h='<h2>Packages</h2>'+PKS.map((k,j)=>`<p><button class="go" onclick="addK(${j})">${k.n}: ${k.items.length} items, ${rs(k.pr)}</button></p><details><summary>${k.n} ke items</summary><p>${k.items.join(', ')}</p></details>`).join('');
-$('v').innerHTML=h;if(tab=='Stock')list('')}
-function list(f){$('l').innerHTML=d.p.map((p,i)=>p.n.toLowerCase().includes(f.toLowerCase())?`<div class="r"><span>${esc(p.n)}<br><small>${rs(p.pr)}</small> <span class="${p.q<=3?'low':''}">${p.q} pcs${p.q<=3?', stock kam':''}</span></span><button onclick="edit=${i};draw();scrollTo(0,0)">Badlein</button></div>`:'').join('')||'<p>Koi part nahi mila. Upar se add karein.</p>'}
-function addP(ev){ev.preventDefault();const p={n:$('n').value.trim(),c:+$('c').value,pr:+$('pr').value,q:+$('q').value};
-if(edit<0)d.p.push(p);else d.p[edit]=p;edit=-1;cart=[];save();say();draw()}
-function addC(ev){ev.preventDefault();const i=+$('i').value,q=+$('bq').value,p=d.p[i];
-if(!p.pr)return say('Pehle Stock tab mein is ki sale qeemat likhein.');
-const had=cart.filter(x=>x.i==i).reduce((a,x)=>a+x.q,0);
-if(q+had>p.q)return say('Stock mein sirf '+p.q+' pieces hain.');
-cart.push({i,q,n:p.n,pr:p.pr,c:p.c});say();draw()}
-function sell(){if(!cart.length)return say('Pehle bill mein part daalein.');
-let short=0,unknown=false,m=0;
-cart.filter(x=>x.i>=0).forEach(x=>{d.p[x.i].q-=x.q;m+=x.q*(x.pr-x.c)});
-cart.filter(x=>x.i<0).forEach(x=>{let c=0;PKS[x.k||0].items.forEach(n=>{const p=find(n);if(p&&p.q>0){p.q--}else short++;if(p&&p.c)c+=p.c;else unknown=true});m+=x.pr-c});
-if(unknown)m=0;
-d.s.push({at:Date.now(),x:cart.map(x=>x.q+' × '+x.n).join('; '),t:cart.reduce((a,x)=>a+x.q*x.pr,0),m});
-if(cust.trim())udh().push({n:cust.trim(),a:d.s[d.s.length-1].t,at:Date.now()});
-cust='';cart=[];save();tab='Sales';draw();say('Bill save ho gaya.'+(short?' '+short+' package items stock mein nahi thay.':'')+(unknown?' Khareed qeemat poori nahi, is bill ka munafa shamil nahi.':''))}
-function wa(s){return 'https://wa.me/?text='+encodeURIComponent('Nisar Autos\nBill: '+new Date(s.at).toLocaleString('en-PK')+'\n\n'+s.x.split('; ').join('\n')+'\n\nTotal: '+rs(s.t)+'\nShukriya!\n\nShop # 1, Herdas Street, Sattar Pan Wala, Chipa Gali, Ranchorline, Karachi\nWhatsApp: 0300-3255879')}
+$('v').innerHTML=h}
+function addC(ev){ev.preventDefault();cart.push({n:$('in').value.trim(),q:+$('bq').value,pr:+$('ip').value});say();draw()}
+function sell(){if(!cart.length)return say('Pehle bill mein item daalein.');
+const s={at:Date.now(),c:cust.trim(),l:cart.map(x=>({n:x.n,q:x.q,pr:x.pr,k:x.k})),x:cart.map(x=>x.q+' × '+x.n).join('; '),t:cart.reduce((a,x)=>a+x.q*x.pr,0)};
+d.s.push(s);if(s.c)udh().push({n:s.c,a:s.t,at:s.at});
+cust='';cart=[];save();tab='Sales';draw();say('Bill save ho gaya. "Bill bhejein" dabayein.')}
+function billImage(s){const rows=[];(s.l||s.x.split('; ').map(n=>({n}))).forEach(x=>{rows.push({a:x.n,b:x.pr?x.q+' × '+x.pr+' = '+(x.q*x.pr).toLocaleString('en-PK'):''});
+if(x.k!=null){const it=PKS[x.k].items;for(let i=0;i<it.length;i+=2)rows.push({a:'• '+it[i],m:it[i+1]?'• '+it[i+1]:'',s:1})}});
+const c=document.createElement('canvas');c.width=720;c.height=440+rows.reduce((a,r)=>a+(r.s?32:r.b?70:40),0);const g=c.getContext('2d');
+const t=(v,x,y,size,col,al,w)=>{g.font=(size>25?'bold ':'')+size+'px sans-serif';g.fillStyle=col||'#16202a';g.textAlign=al||'left';g.fillText(v,x,y,w)};
+g.fillStyle='#fff';g.fillRect(0,0,720,c.height);g.fillStyle='#16324a';g.fillRect(0,0,720,150);g.fillStyle='#ffc400';g.fillRect(0,150,720,10);
+t('NISAR AUTOS',360,75,56,'#ffc400','center');t('Motorcycle Spare Parts • Name of Quality',360,120,24,'#fff','center');
+t('BILL',30,205,32);t(new Date(s.at).toLocaleString('en-PK'),690,205,22,'#555','right');if(s.c)t('Grahak: '+s.c,30,242,24);
+let y=295;rows.forEach(r=>{if(r.s){t(r.a,40,y,22,'#444','left',320);t(r.m,380,y,22,'#444','left',310);y+=32}else{t(r.a,30,y,28,0,'left',660);if(r.b){t(r.b,690,y+32,24,'#444','right');y+=30}y+=40}});
+g.fillStyle='#ffc400';g.fillRect(20,y,680,70);t('TOTAL',40,y+47,34);t(rs(s.t),680,y+47,38,0,'right');
+t('Shukriya!',360,y+110,28,0,'center');t('Shop # 1, Herdas Street, Sattar Pan Wala, Chipa Gali, Ranchorline, Karachi',360,y+145,20,'#555','center',680);t('WhatsApp: 0300-3255879',360,y+175,24,'#555','center');return c}
+function shareBill(i){billImage(d.s[i]).toBlob(async b=>{const f=new File([b],'nisar-autos-bill.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
+const u=URL.createObjectURL(b);$('pic').innerHTML=`<p><a href="${u}" download="nisar-autos-bill.png">Bill ki tasveer download karein</a></p><img src="${u}" alt="Bill" style="max-width:100%">`;say('Neeche bill ki tasveer hai. Download karke WhatsApp par bhejein.')})}
 function udh(){return d.u||(d.u=[])}
 function khata(){const m=new Map();udh().forEach(e=>{const key=e.n.toLowerCase(),c=m.get(key)||{n:e.n,t:'',b:0};c.b+=e.a;if(e.t)c.t=e.t;m.set(key,c)});return[...m.values()].filter(c=>c.b!=0)}
 function addU(ev){ev.preventDefault();const n=$('un').value.trim();if(!n)return;udh().push({n,t:$('ut').value.trim(),a:$('ua').value*$('uk').value,at:Date.now()});save();say('Khata save ho gaya.');draw()}
