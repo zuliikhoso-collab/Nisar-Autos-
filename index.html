@@ -44,7 +44,7 @@ function save(){try{localStorage.setItem('nisar',JSON.stringify(d))}catch(e){say
 function draw(){
 document.querySelector('nav').innerHTML=['Pkg','Bill','Sales','Udhar'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';say();draw()">${t}</button>`).join('');
 let h='';
-if(tab=='Pkg')h='<h2>Packages</h2>'+PKS.map((k,j)=>`<p><button class="go" onclick="addK(${j})">${k.n}: ${k.items.length} items, ${rs(k.pr)}</button></p><details><summary>${k.n} ke items</summary><p>${k.items.join(', ')}</p></details>`).join('');
+if(tab=='Pkg')h='<h2>Packages</h2>'+PKS.map((k,j)=>`<p><button class="go" onclick="addK(${j})">${k.n}: ${k.items.length} items, ${rs(k.pr)}</button><button onclick="seePkg(${j})">${k.n} ki tasveer dekhein</button></p><details><summary>${k.n} ke items</summary><p>${k.items.join(', ')}</p></details>`).join('');
 if(tab=='Bill'){const t=cart.reduce((a,x)=>a+x.q*x.pr,0);
 h=`<form onsubmit="addC(event)"><input id="in" list="il" required placeholder="Item ka naam"><datalist id="il">${d.p.map(p=>`<option value="${esc(p.n)}">`).join('')}</datalist>
 <div class="two"><input id="ip" type="number" min="1" required placeholder="Qeemat"><input id="bq" type="number" min="1" value="1" required></div><button>Bill mein daalein</button></form>
@@ -60,20 +60,24 @@ function addC(ev){ev.preventDefault();cart.push({n:$('in').value.trim(),q:+$('bq
 function sell(){if(!cart.length)return say('Pehle bill mein item daalein.');
 const s={at:Date.now(),c:cust.trim(),l:cart.map(x=>({n:x.n,q:x.q,pr:x.pr,k:x.k})),x:cart.map(x=>x.q+' × '+x.n).join('; '),t:cart.reduce((a,x)=>a+x.q*x.pr,0)};
 d.s.push(s);if(s.c)udh().push({n:s.c,a:s.t,at:s.at});
-cust='';cart=[];save();tab='Sales';draw();say('Bill save ho gaya. "Bill bhejein" dabayein.')}
-function billImage(s){const rows=[];(s.l||s.x.split('; ').map(n=>({n}))).forEach(x=>{rows.push({a:x.n,b:x.pr?x.q+' × '+x.pr+' = '+(x.q*x.pr).toLocaleString('en-PK'):''});
-if(x.k!=null){const it=PKS[x.k].items;for(let i=0;i<it.length;i+=2)rows.push({a:'• '+it[i],m:it[i+1]?'• '+it[i+1]:'',s:1})}});
-const c=document.createElement('canvas');c.width=720;c.height=440+rows.reduce((a,r)=>a+(r.s?32:r.b?70:40),0);const g=c.getContext('2d');
-const t=(v,x,y,size,col,al,w)=>{g.font=(size>25?'bold ':'')+size+'px sans-serif';g.fillStyle=col||'#16202a';g.textAlign=al||'left';g.fillText(v,x,y,w)};
-g.fillStyle='#fff';g.fillRect(0,0,720,c.height);g.fillStyle='#16324a';g.fillRect(0,0,720,150);g.fillStyle='#ffc400';g.fillRect(0,150,720,10);
-t('NISAR AUTOS',360,75,56,'#ffc400','center');t('Motorcycle Spare Parts • Name of Quality',360,120,24,'#fff','center');
-t('BILL',30,205,32);t(new Date(s.at).toLocaleString('en-PK'),690,205,22,'#555','right');if(s.c)t('Grahak: '+s.c,30,242,24);
-let y=295;rows.forEach(r=>{if(r.s){t(r.a,40,y,22,'#444','left',320);t(r.m,380,y,22,'#444','left',310);y+=32}else{t(r.a,30,y,28,0,'left',660);if(r.b){t(r.b,690,y+32,24,'#444','right');y+=30}y+=40}});
-g.fillStyle='#ffc400';g.fillRect(20,y,680,70);t('TOTAL',40,y+47,34);t(rs(s.t),680,y+47,38,0,'right');
-t('Shukriya!',360,y+110,28,0,'center');t('Shop # 1, Herdas Street, Sattar Pan Wala, Chipa Gali, Ranchorline, Karachi',360,y+145,20,'#555','center',680);t('WhatsApp: 0300-3255879',360,y+175,24,'#555','center');return c}
-function shareBill(i){billImage(d.s[i]).toBlob(async b=>{const f=new File([b],'nisar-autos-bill.png',{type:'image/png'});
-if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
-const u=URL.createObjectURL(b);$('pic').innerHTML=`<p><a href="${u}" download="nisar-autos-bill.png">Bill ki tasveer download karein</a></p><img src="${u}" alt="Bill" style="max-width:100%">`;say('Neeche bill ki tasveer hai. Download karke WhatsApp par bhejein.')})}
+cust='';cart=[];save();tab='Sales';draw();say();shareBill(d.s.length-1)}
+function billImage(s,no){const W=576,rows=[];const line=()=>rows.push({d:1});const add=(a,o={})=>rows.push({a,...o});
+add('NISAR AUTOS',{c:1,z:46});add('Motorcycle Spare Parts',{c:1});add('Shop # 1, Herdas Street, Sattar Pan Wala,',{c:1,z:20});add('Chipa Gali, Ranchorline, Karachi',{c:1,z:20});add('WhatsApp: 0300-3255879',{c:1});line();
+add('Bill No: '+no);add('Date: '+new Date(s.at).toLocaleString('en-PK'));if(s.c)add('Grahak: '+s.c);line();add('Item',{r:'Raqam'});line();
+(s.l||s.x.split('; ').map(n=>({n}))).forEach(x=>{add(x.n.replace(' Bike Makeover Package',''),{r:x.pr?(x.q*x.pr).toLocaleString('en-PK'):''});if(x.pr)add('  '+x.q+' x '+x.pr.toLocaleString('en-PK'),{z:20});
+if(x.k!=null)PKS[x.k].items.forEach(i=>add('   - '+i,{z:19}))});
+line();add('TOTAL',{r:rs(s.t),z:34});add(s.c?'Payment: UDHAR':'Payment: NAQAD');line();add('Shukriya! Phir tashreef layein',{c:1});
+const size=r=>r.d?30:Math.round((r.z||24)*1.45);const c=document.createElement('canvas');c.width=W;c.height=60+rows.reduce((a,r)=>a+size(r),0);const g=c.getContext('2d');
+g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.fillStyle='#000';g.strokeStyle='#000';g.setLineDash([8,6]);let y=30;
+rows.forEach(r=>{const h=size(r);if(r.d){g.beginPath();g.moveTo(24,y+15);g.lineTo(W-24,y+15);g.stroke()}else{g.font=((r.z||24)>30?'bold ':'')+(r.z||24)+'px monospace';g.textBaseline='top';g.textAlign=r.c?'center':'left';g.fillText(r.a,r.c?W/2:24,y,r.r?W-220:W-48);if(r.r){g.textAlign='right';g.fillText(r.r,W-24,y)}}y+=h});return c}
+let file=null;
+function shareBill(i){billImage(d.s[i],i+1).toBlob(b=>{file=new File([b],'nisar-autos-bill-'+(i+1)+'.png',{type:'image/png'});const u=URL.createObjectURL(b);
+$('v').innerHTML=`<p><button class="go" onclick="sendBill()">WhatsApp par bhejein</button></p><img src="${u}" alt="Receipt" style="display:block;width:100%;max-width:380px;margin:auto;border:1px solid var(--line)"><p><button onclick="say();draw()">Wapas</button></p>`;say();scrollTo(0,0)})}
+async function sendBill(){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name=='AbortError')return}}
+say('Seedha share nahi khula. App ko Chrome se install karke kholein.')}
+async function seePkg(j){const src='pkg'+(j+1)+'.jpg';
+try{const r=await fetch(src);if(!r.ok)throw 0;file=new File([await r.blob()],src,{type:'image/jpeg'})}catch(e){return say('Tasveer nahi mili. '+src+' upload karein.')}
+$('v').innerHTML=`<p><button class="go" onclick="sendBill()">Grahak ko WhatsApp par bhejein</button></p><img src="${src}" alt="${PKS[j].n}" style="width:100%"><p><button onclick="say();draw()">Wapas</button></p>`;say();scrollTo(0,0)}
 function udh(){return d.u||(d.u=[])}
 function khata(){const m=new Map();udh().forEach(e=>{const key=e.n.toLowerCase(),c=m.get(key)||{n:e.n,t:'',b:0};c.b+=e.a;if(e.t)c.t=e.t;m.set(key,c)});return[...m.values()].filter(c=>c.b!=0)}
 function addU(ev){ev.preventDefault();const n=$('un').value.trim();if(!n)return;udh().push({n,t:$('ut').value.trim(),a:$('ua').value*$('uk').value,at:Date.now()});save();say('Khata save ho gaya.');draw()}
