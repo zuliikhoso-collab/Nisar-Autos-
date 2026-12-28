@@ -25,6 +25,13 @@ form,.g{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap
 h2{font:700 1.5rem 'Barlow Condensed',sans-serif;margin:18px 0 8px}#msg{min-height:1.4em;color:var(--red)}
 nav{border-bottom:2px solid var(--line);padding-bottom:12px}nav button{font-weight:700;border:1px solid var(--line);border-radius:8px}nav button.on{box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
 select{width:100%;padding:10px;margin:4px 0;font:inherit;box-sizing:border-box}
+header{border:0;text-align:center;text-shadow:0 2px 4px #0006;background:linear-gradient(90deg,#c62828,#b45309,#15803d,#1d4ed8,#7e22ce)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);border-bottom:0;gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{border:0!important;font-size:11px!important;padding:6px 0!important}nav button.on{background:#1e3a8a;color:#fff;box-shadow:none!important}
+main{padding-bottom:96px}button,input,select{border-radius:10px}.r{border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.quick{background:linear-gradient(135deg,#1e3a8a,#0f766e);color:#fff;border-radius:18px;padding:14px;margin-bottom:10px}.quick h2{margin:0 0 10px}
+.quick button{border:0;color:#fff;padding:16px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px;box-shadow:0 2px 10px #0000001a}.big b{display:block;font-size:1.8rem}
 </style>
 </head>
 <body>
@@ -32,7 +39,7 @@ select{width:100%;padding:10px;margin:4px 0;font:inherit;box-sizing:border-box}
 <nav></nav>
 <main><div id="msg" role="status"></div><div id="v"></div></main>
 <script>
-let d={p:[],s:[]},cart=[],tab='Pkg',edit=-1,sub='Sale',ks='Kharcha',cust='',disc='',udhar=false;
+let d={p:[],s:[]},cart=[],tab='Home',edit=-1,sub='Sale',ks='Kharcha',cust='',disc='',udhar=false;
 try{d=JSON.parse(localStorage.getItem('nisar'))||d}catch(e){}
 const PK='Wheel Front,Wheel Rear,Fender Front,Fender Rear,Chain Cover,Chimta,Kaan,Glass,Rib,Head Light,Back Light,Assembly,Handle,Handle Grip,Silencer,Silencer Bracket,Show Patti,Front Logo,Fuel Tank,Side Cover,Mud Flape,Drum Rubber,M Bracket,Chain Sprocket,Fotrest Rubber,M Bolt,Rear Jump,Front Jump,Brake Rod,Copper Wiring,LED Meter,Chimta Patti,Indicators,Wheel Axle,Horn / Cell'.split(',');
 const PKS=[{n:'Pkg 1',pr:19500,items:PK},{n:'Pkg 2',pr:22300,items:[...PK.slice(0,25),'R/F Tyre','M Bolt','Rear Jump','Front Jump','Seat']},{n:'Pkg 3',pr:16700,items:[...PK.slice(0,25),'M Bolt','Rear Jump','Front Jump']},{n:'Pkg 4',pr:11300,items:[...PK.slice(0,14),'Front Logo','A Cable','B Cable','C Cable','M Cable','Mud Flape','M Bolt','Drum Rubber','M Bracket','Fotrest Rubber','Battery Cell','Fuel Tank','Side Cover','Seat']},{n:'Pkg 5',pr:23500,items:'Wheel Front,Wheel Rear,Fender Front,Fender Rear,Fuel Tank,Side Cover,Seat,Handle,Head Light,Back Light,Front Jump,Rear Jump,Kaan,Glass,Rib,Silencer,Chain Sprocket,LED Meter,Copper Wiring,Horn / Cell,Chimta,Brake Rod,Chimta Patti,Indicators,Assembly,Handle Grip,Chain Cover,M Bolt'.split(',')}];
@@ -44,13 +51,16 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=t=>$('msg').textContent=t||'';
 function save(){try{localStorage.setItem('nisar',JSON.stringify(d))}catch(e){say('Data save nahi hua. Backup copy kar lein.')}}
 function draw(){
-document.querySelector('nav').innerHTML=['Pkg','Bill','Stock','Sales','Kharcha'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';edit=-1;sub='';say();draw()">${t=='Kharcha'?'KHARCH':t.toUpperCase()}</button>`).join('');
+document.querySelector('nav').innerHTML=['Home','Pkg','Bill','Kharcha'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';edit=-1;sub='';say();draw()">${{Home:'🏠',Pkg:'📦',Bill:'🧾',Stock:'🔧',Sales:'📒',Kharcha:'💸'}[t]}<br>${t=='Kharcha'?'KHARCH':t.toUpperCase()}</button>`).join('');
 let h='';
+if(tab=='Home'){const sale=sum(d.s,'t','m'),baqi=sale-sum(exps(),'a','m'),v=vens().reduce((a,x)=>a+(x.k=='m'?x.a:-x.a),0);
+h=`<div class="quick"><h2>Quick Actions</h2><div class="two">${[['Sales','#15803d','Bill',''],['Purchases','#b45309','Stock',''],['Cash In','#1d4ed8','Sales','Udhar'],['Cash Out','#c62828','Kharcha','Kharcha']].map(([n,c,t,x])=>`<button style="background:${c}" onclick="go('${t}','${x}')">${n}</button>`).join('')}</div></div>`
++[['Is mahine baqi (sale minus kharcha)',rs(baqi),baqi<0?'var(--red)':'#16a34a'],['Udhar lena hai',rs(khata().reduce((a,c)=>a+Math.max(0,c.b),0)),'var(--red)'],['Total bills',d.s.length,'inherit'],['Aaj ki sale',rs(sum(d.s,'t','d')),'inherit'],['Vendors ko dene hain',rs(v),'inherit']].map(([n,a,c])=>`<div class="big"><b style="color:${c}">${a}</b><small>${n}</small></div>`).join('')+`<div class="g">${[['Purane bills','Sale'],['Udhar khata','Udhar'],['Report / Backup','']].map(([n,x])=>`<button onclick="go('Sales','${x}')">${n}</button>`).join('')}</div>`}
 if(tab=='Pkg')h='<h2>Packages</h2>'+PKS.map((k,j)=>`${exch(k)}<p><button class="go" onclick="addK(${j})">${k.n}: ${k.items.length} items, ${rs(k.pr)}</button><button onclick="seePkg(${j})">${k.n} ki tasveer dekhein</button></p><details><summary>${k.n} ke items</summary><p>${k.items.join(', ')}</p></details>`).join('');
 if(tab=='Bill'){const t=cart.reduce((a,x)=>a+x.q*x.pr,0);
 h=`<input placeholder="Customer ka naam" value="${esc(cust)}" oninput="cust=this.value"><form onsubmit="addC(event)"><input id="in" required autocomplete="off" placeholder="Item ka naam" oninput="sug(this.value)"><div id="sg"></div>
 <div class="two"><input id="ip" type="number" min="1" required placeholder="Qeemat"><input id="bq" type="number" min="1" value="1" required></div><button>Bill mein daalein</button></form>
-<h2 id="tt">Total ${rs(net(t))}</h2>${cart.map((x,i)=>`<div class="r"><span>${esc(x.n)}<br><small>${x.q} × ${rs(x.pr)}</small></span><button onclick="cart.splice(${i},1);draw()">Hatayein</button></div>`).join('')}
+<h2 id="tt">Total ${rs(net(t))}</h2>${cart.map((x,i)=>`<div class="r"><span>${esc(x.n)}<br><small>${x.q} × ${rs(x.pr)}</small>${x.k!=null?`<br><small>${PKS[x.k].items.map((n,j)=>(j+1)+'. '+esc(n)).join('<br>')}</small>`:''}</span><button onclick="cart.splice(${i},1);draw()">Hatayein</button></div>`).join('')}
 <input type="number" min="0" placeholder="Discount (Rs)" value="${disc}" oninput="disc=this.value;$('tt').textContent='Total '+rs(net(${t}))">
 <label style="display:block;margin:8px 0"><input type="checkbox" style="width:auto" ${udhar?'checked':''} onchange="udhar=this.checked"> Udhar bill</label><p><button class="go" onclick="sell()">Bill save karein</button></p>`}
 if(tab=='Stock'){const e=d.p[edit]||{n:'',q:'',pr:''};
@@ -68,6 +78,7 @@ if(tab=='Kharcha'){if(ks=='Vendor'){const v=vens(),names=[...new Set(v.map(x=>x.
 h=`<form onsubmit="addV(event)"><input id="vn" list="vl" required placeholder="Vendor ka naam"><datalist id="vl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><select id="vk"><option value="m">Maal liya (udhar)</option><option value="p">Paisay diye</option></select><input id="va" type="number" min="1" required placeholder="Raqam"><input id="vd" placeholder="Maal ki tafseel"><button class="go">Save</button></form><h2>Vendors ko dene hain ${rs(names.reduce((a,n)=>a+bal(n),0))}</h2>`+names.map(n=>`<h2>${esc(n)}: baqi ${rs(bal(n))}</h2>`+v.map((x,i)=>x.n==n?`<div class="r"><span>${x.k=='m'?'Maal liya':'Paisay diye'}${x.t?' - '+esc(x.t):''}<br><small>${new Date(x.at).toLocaleDateString('en-PK')}</small></span><b>${rs(x.a)}</b><button onclick="delV(${i})">Hatayein</button></div>`:'').join('')).join('')}
 h=`<div class="two">${['Kharcha','Vendor'].map(t=>`<button class="${t==ks?'go':''}" onclick="ks='${t}';say();draw()">${t}</button>`).join('')}</div>`+h}
 $('v').innerHTML=h}
+function go(t,x){tab=t;edit=-1;if(t=='Sales')sub=x;if(t=='Kharcha')ks=x;say();draw();scrollTo(0,0)}
 function addC(ev){ev.preventDefault();cart.push({n:$('in').value.trim(),q:+$('bq').value,pr:+$('ip').value});say();draw()}
 function exch(k){const it=k.items.map(find),tot=it.reduce((a,p)=>a+(p?p.pr:0),0),no=it.filter(p=>!p||!p.pr).length,left=k.pr-tot;
 const ex=d.p.filter(p=>p.q>0&&p.pr>0&&p.pr<=left&&!it.includes(p));
